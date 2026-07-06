@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iSTEMduino - Portal de Divulgación Científica y Simulación Virtual</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind Custom Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        arduino: {
+                            light: '#00979d',
+                            DEFAULT: '#00878F',
+                            dark: '#005C61',
+                            accent: '#E47128'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        serif: ['Georgia', 'ui-serif', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos para bloques de Scratch con muescas */
+        .block-puzzle {
+            position: relative;
+            border-radius: 6px;
+        }
+        .block-puzzle::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 20px;
+            width: 16px;
+            height: 6px;
+            background: inherit;
+            border-bottom-left-radius: 4px;
+            border-bottom-right-radius: 4px;
+            z-index: 10;
+        }
+        .block-puzzle::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 20px;
+            width: 16px;
+            height: 6px;
+            background: inherit;
+            border-bottom-left-radius: 4px;
+            border-bottom-right-radius: 4px;
+            z-index: 10;
+        }
+        .block-start::before { display: none; }
+        .block-end::after { display: none; }
+        
+        @keyframes pulse-glow {
+            0%, 100% { filter: drop-shadow(0 0 2px rgba(228,113,40,0.6)); }
+            50% { filter: drop-shadow(0 0 10px rgba(228,113,40,1)); }
+        }
+        .pulse-glow {
+            animation: pulse-glow 2s infinite;
+        }
+        
+        .lab-grid {
+            background-size: 20px 20px;
+            background-image: linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+        }
+
+        /* Estilos para simular el papel real de un PDF de investigación */
+        .academic-page {
+            background: #ffffff;
+            color: #1e293b;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+            font-family: 'Georgia', serif;
+            line-height: 1.6;
+        }
+
+        /* */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+                font-family: 'Georgia', serif !important;
+            }
+            /* Ocultar todos los elementos interactivos e interfaces web */
+            .no-print, header, section, footer, #notification-toast, #success-toast {
+                display: none !important;
+            }
+            /* Forzar visualización del documento académico completo secuenciado */
+            .print-only {
+                display: block !important;
+            }
+            .academic-print-page {
+                display: block !important;
+                page-break-after: always;
+                color: black !important;
+                background: white !important;
+                padding: 1.5cm !important;
+                font-size: 11pt !important;
+                line-height: 1.5 !important;
+                font-family: 'Georgia', serif !important;
+            }
+            .academic-print-page:last-child {
+                page-break-after: avoid;
+            }
+            /* Estilo elegante para tablas científicas en papel */
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                margin-top: 10px !important;
+                margin-bottom: 15px !important;
+                font-size: 10pt !important;
+            }
+            th, td {
+                border-top: 1px solid black !important;
+                border-bottom: 1px solid black !important;
+                padding: 5px !important;
+                text-align: left !important;
+            }
+            th {
+                font-weight: bold !important;
+                background-color: #f3f4f6 !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col selection:bg-arduino selection:text-white">
+
+    <!-- CABECERA (NO IMPRIMIBLE) -->
+    <header class="bg-slate-950 border-b border-slate-800 py-4 px-6 sticky top-0 z-50 shadow-md no-print">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-arduino p-2 rounded-lg text-white font-bold tracking-wider text-sm shadow-md">
+                    ∞ iSTEMduino
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        iSTEMduino Portal <span class="text-[10px] bg-indigo-900/60 text-indigo-400 px-2 py-0.5 rounded-full border border-indigo-700/50 font-semibold">MBI + IBSE</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-400">Acceso digital interactivo al archivo <code class="bg-slate-900 px-1 py-0.5 rounded text-cyan-400 font-mono">iSTEMduino.pdf</code></p>
+                </div>
+            </div>
+            <!-- Menú de Navegación Rápida -->
+            <nav class="flex gap-4 text-xs font-medium text-slate-400">
+                <a href="#articulo" class="hover:text-arduino transition-colors">El Artículo</a>
+                <a href="#metodologia" class="hover:text-arduino transition-colors">Teoría</a>
+                <a href="#simulador" class="text-arduino font-bold hover:underline">🎮 Probar Simulador</a>
+                <a href="#resultados" class="hover:text-arduino transition-colors">Resultados e Investigación</a>
+                <a href="#referencia" class="hover:text-arduino transition-colors">Cita APA</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- HERO / SOBRE EL ARTÍCULO (NO IMPRIMIBLE) -->
+    <section id="articulo" class="relative overflow-hidden bg-slate-950 py-16 px-6 border-b border-slate-800 no-print">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(0,135,143,0.1),transparent_45%)]"></div>
+        <div class="max-w-5xl mx-auto relative z-10">
+            <span class="text-xs font-bold text-arduino tracking-widest uppercase mb-2 block">Innovaciones Didácticas • Publicación Oficial</span>
+            <h1 class="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
+                STEM, programación e indagación en futuros maestros/as. <br>
+                <span class="bg-gradient-to-r from-arduino to-cyan-400 bg-clip-text text-transparent">Evaluación del proyecto iSTEMduino</span>
+            </h1>
+            
+            <div class="mt-6 flex flex-wrap gap-3 text-xs text-slate-400">
+                <span class="bg-slate-900 px-3 py-1 rounded-full border border-slate-800">Julio Ballesta-Claver</span>
+                <span class="bg-slate-900 px-3 py-1 rounded-full border border-slate-800">Raúl Roura Redondo</span>
+                <span class="bg-slate-900 px-3 py-1 rounded-full border border-slate-800">Carlos Jerez del Valle</span>
+                <span class="bg-slate-900 px-3 py-1 rounded-full border border-slate-800">M.ª Fernanda Ayllón Blanco</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">Departamento de Didáctica de las Ciencias. Centro de Magisterio La Inmaculada (CMLI). Universidad de Granada.</p>
+
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+                <div class="md:col-span-8 bg-slate-900/60 border border-slate-800 p-6 rounded-2xl">
+                    <h3 class="text-xs font-bold text-slate-300 uppercase tracking-widest mb-3">Resumen del Artículo (Abstract)</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        El enfoque STEM presenta dificultades de aplicación en las aulas de educación primaria por su carácter interdisciplinar y por la escasa preparación del profesorado, especialmente en tecnología e ingeniería. Para responder a esto, se evalúa el proyecto universitario <strong>iSTEMduino</strong>. Utilizando un diseño cuasiexperimental pretest-postest ($N=129$), se comprueba un aumento significativo del interés, identidad STEM y habilidades de programación de sensores de Arduino gracias a una metodología basada en la indagación y el diseño.
+                    </p>
+                    <div class="mt-4 flex items-center gap-3 text-xs text-slate-400">
+                        <span class="font-bold text-arduino flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-arduino inline-block"></span>
+                            Documento Fuente:
+                        </span>
+                        <code class="bg-slate-950 px-2 py-1 rounded border border-slate-800 font-mono text-[11px] text-cyan-400">iSTEMduino.pdf</code>
+                    </div>
+                </div>
+                <div class="md:col-span-4 grid grid-cols-2 gap-4">
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center">
+                        <span class="block text-2xl font-bold text-arduino">129</span>
+                        <span class="text-[10px] text-slate-400 block uppercase">Participantes</span>
+                    </div>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center">
+                        <span class="block text-2xl font-bold text-emerald-400">0.82</span>
+                        <span class="text-[10px] text-slate-400 block uppercase">Tamaño de Efecto</span>
+                    </div>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center">
+                        <span class="block text-2xl font-bold text-indigo-400">0.80</span>
+                        <span class="text-[10px] text-slate-400 block uppercase">α Cronbach</span>
+                    </div>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 text-center">
+                        <span class="block text-2xl font-bold text-amber-500">MBI</span>
+                        <span class="text-[10px] text-slate-400 block uppercase">Enfoque de Diseño</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- METODOLOGÍA (NO IMPRIMIBLE) -->
+    <section id="metodologia" class="py-16 px-6 max-w-7xl mx-auto no-print">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+            <span class="text-xs font-bold text-indigo-400 tracking-widest uppercase">Dos Almas Metodológicas</span>
+            <h2 class="text-2xl md:text-3xl font-extrabold text-white mt-1">Metodología de Indagación Combinada</h2>
+            <p class="text-sm text-slate-400 mt-2">El estudio integra la experimentación práctica con la modelización lógica para asegurar el éxito cognitivo y competencial.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- IBSE -->
+            <div class="bg-gradient-to-b from-slate-950 to-slate-900 border border-slate-800 p-6 rounded-2xl relative flex flex-col gap-4">
+                <div class="bg-teal-500/10 text-teal-400 w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold">
+                    🧪
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">IBSE (Inquiry-Based Science Education)</h3>
+                    <p class="text-xs text-slate-400 mt-1">Enseñanza de las Ciencias Basada en la Indagación (Actividades Manipulativas "Hands-on")</p>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed flex-1">
+                    Potencia la conceptualización de contenidos y destrezas experimentales a través del ciclo clásico de observación, planteamiento de preguntas, formulación de hipótesis y contrastación mediante la manipulación experimental de variables.
+                </p>
+                <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-[11px] font-mono text-teal-400">
+                    💡 <strong>iSTEMduino básico:</strong> Uso físico de placas microcontroladoras, cables de prototipado y lectura directa de sensores.
+                </div>
+            </div>
+
+            <!-- MBI -->
+            <div class="bg-gradient-to-b from-slate-950 to-slate-900 border border-slate-800 p-6 rounded-2xl relative flex flex-col gap-4">
+                <div class="bg-indigo-500/10 text-indigo-400 w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold">
+                    💻
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">MBI (Model-Based Inquiry)</h3>
+                    <p class="text-xs text-slate-400 mt-1">Indagación Basada en Modelos (Actividades Mentales "Minds-on")</p>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed flex-1">
+                    Focalizada en construir, interpretar y optimizar representaciones simples de la realidad física y matemática. Mediante la programación y calibración por bloques, se modela el comportamiento dinámico de los fenómenos para describirlos y predecirlos.
+                </p>
+                <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-[11px] font-mono text-indigo-400">
+                    💡 <strong>iSTEMduino avanzado:</strong> Programación en Tinkercad/Scratch, calibrado matemático del sensor y creación de algoritmos.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SIMULADOR INTERACTIVO (NO IMPRIMIBLE) -->
+    <section id="simulador" class="bg-slate-950 py-16 px-6 border-y border-slate-800 no-print">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <span class="text-xs font-bold text-arduino tracking-widest uppercase">¡Juega e Investiga!</span>
+                <h2 class="text-2xl md:text-3xl font-extrabold text-white mt-1">Laboratorio de Simulación iSTEMduino</h2>
+                <p class="text-sm text-slate-400 mt-2">
+                    Aplica la indagación en tiempo real. Selecciona el cable de datos del sensor y conéctalo al puerto **A0** de Arduino. Luego, programa el bloque de lectura coincendente y simula variaciones climáticas.
+                </p>
+            </div>
+
+            <!-- Estructura del Simulador -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                
+                <!-- Columna Izquierda: Retos y Controles (4 Columnas) -->
+                <div class="lg:col-span-4 flex flex-col gap-5">
+                    <!-- Selector de Desafíos Científicos -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col gap-4">
+                        <h2 class="font-bold text-sm text-white flex items-center gap-2">
+                            <span class="p-1 rounded bg-arduino/10 text-arduino text-xs">🧪</span>
+                            Escenario de Investigación (IBSE)
+                        </h2>
+                        <div class="flex flex-col gap-2">
+                            <label for="challenge-selector" class="text-xs text-slate-400 font-medium">Selecciona una problemática para tu modelo:</label>
+                            <select id="challenge-selector" onchange="changeChallenge(this.value)" class="bg-slate-950 border border-slate-800 text-slate-100 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-arduino transition-colors">
+                                <option value="1">Reto 1: Ola de calor en el semillero (DHT11 > 28°C)</option>
+                                <option value="2">Reto 2: Alarma de helada nocturna (DHT11 < 10°C)</option>
+                                <option value="3">Reto 3: Humedad crítica para la raíz (DHT11 < 30%)</option>
+                            </select>
+                        </div>
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs flex flex-col gap-2">
+                            <p id="challenge-desc" class="text-slate-300 leading-relaxed">
+                                <strong>Pregunta:</strong> ¿Cómo podemos diseñar un prototipo que nos alerte visualmente cuando la temperatura del invernadero supere los 28°C utilizando un sensor de temperatura y humedad?
+                            </p>
+                            <div class="text-[11px] border-t border-slate-800 pt-2 mt-1">
+                                <span class="text-slate-500 font-bold block uppercase tracking-wider mb-1">Evidencia requerida</span>
+                                <span id="challenge-target" class="text-amber-400">✓ Conecta el pin S (Data) al Pin A0, programa el bloque en A0 y eleva la temperatura a más de 28°C.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulación de Hipótesis y Control de Variables -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col gap-4 flex-1">
+                        <h2 class="font-bold text-sm text-white flex items-center gap-2">
+                            <span class="p-1 rounded bg-indigo-500/10 text-indigo-400 text-xs">📊</span>
+                            Control de Variables
+                        </h2>
+                        
+                        <!-- Sliders de control del Entorno -->
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-850 flex flex-col gap-4">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Panel de Control Ambiental</span>
+                            
+                            <div class="flex flex-col gap-1">
+                                <div class="flex justify-between text-xs font-mono">
+                                    <span class="text-slate-400">Temperatura (Independiente):</span>
+                                    <span id="temp-val" class="text-red-400 font-bold">24°C</span>
+                                </div>
+                                <input type="range" id="temp-slider" min="5" max="50" value="24" oninput="updateEnvironment()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-red-500">
+                            </div>
+
+                            <div class="flex flex-col gap-1">
+                                <div class="flex justify-between text-xs font-mono">
+                                    <span class="text-slate-400">Humedad (Independiente):</span>
+                                    <span id="hum-val" class="text-cyan-400 font-bold">45%</span>
+                                </div>
+                                <input type="range" id="hum-slider" min="10" max="95" value="45" oninput="updateEnvironment()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500">
+                            </div>
+                        </div>
+
+                        <!-- Cuadro de Hipótesis Científica -->
+                        <div class="flex flex-col gap-2 flex-1">
+                            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider">Tu hipótesis de diseño:</label>
+                            <textarea placeholder="Si la variable medida por el sensor cambia, el actuador Arduino debe..." class="w-full flex-1 min-h-[70px] bg-slate-950 border border-slate-850 rounded-xl p-3 text-xs text-slate-300 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors resize-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Central: Hardware de Arduino y Cableado interactivo (5 Columnas) -->
+                <div class="lg:col-span-5 flex flex-col gap-5">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col gap-4 flex-1">
+                        <div class="flex justify-between items-center">
+                            <h2 class="font-bold text-sm text-white flex items-center gap-2">
+                                <span class="p-1 rounded bg-teal-500/10 text-teal-400 text-xs">🔌</span>
+                                Hardware y Cableado Físico
+                            </h2>
+                            <button onclick="clearWires()" class="text-xs bg-red-950/40 text-red-400 border border-red-900/50 hover:bg-red-950/80 px-2.5 py-1 rounded-lg transition-colors">
+                                Reiniciar Cable
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">
+                            Haz clic en el terminal <span class="text-orange-400 font-bold">S (Data)</span> del sensor DHT y luego en el puerto <span class="text-teal-400 font-bold">A0</span> de la placa para tirar tu cable de comunicación.
+                        </p>
+
+                        <!-- Escenario del Circuito -->
+                        <div class="relative flex-1 bg-slate-950/60 border border-slate-850 rounded-xl overflow-hidden lab-grid min-h-[350px] flex items-center justify-center p-4">
+                            
+                            <!-- SVG Overlay para Cables Dinámicos -->
+                            <svg id="wires-overlay" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+
+                            <!-- Elementos del Prototipo -->
+                            <div class="w-full max-w-sm flex flex-col justify-between items-center gap-10 relative z-10 select-none">
+                                
+                                <!-- SENSOR DHT11 -->
+                                <div id="dht-sensor" class="bg-slate-900 border border-slate-700/80 rounded-xl p-3 w-40 shadow-lg flex flex-col items-center gap-2 relative">
+                                    <div class="w-10 h-12 bg-blue-600 rounded-lg border-2 border-blue-400 flex flex-col overflow-hidden relative shadow-inner">
+                                        <div class="bg-blue-700 h-8 w-full grid grid-cols-4 gap-0.5 p-1">
+                                            <div class="bg-blue-900 rounded-sm"></div>
+                                            <div class="bg-blue-900 rounded-sm"></div>
+                                            <div class="bg-blue-900 rounded-sm"></div>
+                                            <div class="bg-blue-900 rounded-sm"></div>
+                                        </div>
+                                        <div class="bg-blue-500 h-4 flex justify-center items-center">
+                                            <span class="text-[7px] font-mono font-bold text-white tracking-widest">DHT11</span>
+                                        </div>
+                                    </div>
+                                    <!-- Pines del DHT -->
+                                    <div class="flex justify-around w-full mt-1 pt-1 border-t border-slate-800">
+                                        <div class="flex flex-col items-center">
+                                            <div class="w-2 h-2 rounded-full bg-red-600 mb-0.5"></div>
+                                            <span class="text-[7px] font-mono text-slate-500">VCC</span>
+                                        </div>
+                                        <!-- Pin DATA interactivo -->
+                                        <button id="port-dht-data" onclick="selectPort('dht_data', event)" class="flex flex-col items-center group focus:outline-none">
+                                            <div class="w-3.5 h-3.5 rounded-full bg-amber-500 hover:bg-amber-400 transition-colors border-2 border-slate-950 flex items-center justify-center cursor-pointer group-hover:scale-125 duration-150">
+                                                <div class="w-1 h-1 bg-white rounded-full"></div>
+                                            </div>
+                                            <span class="text-[8px] font-mono text-amber-400 font-bold group-hover:text-amber-300 mt-0.5">S (Data)</span>
+                                        </button>
+                                        <div class="flex flex-col items-center">
+                                            <div class="w-2 h-2 rounded-full bg-slate-700 mb-0.5"></div>
+                                            <span class="text-[7px] font-mono text-slate-500">GND</span>
+                                        </div>
+                                    </div>
+                                    <!-- Estado flotante -->
+                                    <div class="absolute -top-2 -right-2 bg-slate-950 border border-slate-800 px-1.5 py-0.5 rounded text-[8px] font-mono flex items-center gap-1 shadow-md">
+                                        <span class="w-1 h-1 rounded-full bg-green-500 animate-pulse"></span>
+                                        <span class="text-slate-400">DHT11</span>
+                                    </div>
+                                </div>
+
+                                <!-- PLACA ARDUINO UNO -->
+                                <div id="arduino-uno" class="bg-[#005c61] border-2 border-[#00484c] rounded-2xl p-4 w-64 h-40 shadow-2xl relative flex flex-col justify-between">
+                                    <div class="absolute inset-2 border border-[#007b82]/30 rounded-xl pointer-events-none flex flex-col justify-between p-1.5">
+                                        <div class="flex justify-between items-start">
+                                            <span class="text-[8px] font-bold text-[#00979d]/80 font-mono tracking-wide">ARDUINO UNO R3</span>
+                                            <span class="text-[6px] font-mono text-[#00979d]/60">iSTEMduino</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Atmel Chip -->
+                                    <div class="absolute top-14 left-24 bg-slate-900 w-24 h-6 border border-slate-800 rounded flex justify-around items-center p-0.5 shadow-md">
+                                        <span class="text-[7px] font-mono font-bold text-slate-500 tracking-wider">ATMEGA328P</span>
+                                    </div>
+
+                                    <!-- Superior: Digitales -->
+                                    <div class="flex justify-end gap-1.5 bg-[#00484c] px-3 py-1 rounded border-b border-[#007b82]">
+                                        <div class="text-[6px] text-[#00979d] font-mono mr-auto font-bold">DIGITAL</div>
+                                        <button id="pin-d5" onclick="selectPort('arduino_D5', event)" class="w-3 h-3.5 bg-slate-900 border border-slate-700 rounded-sm flex flex-col items-center justify-end group focus:outline-none">
+                                            <span class="text-[5px] font-mono text-slate-400">D5</span>
+                                        </button>
+                                        <button id="pin-d2" onclick="selectPort('arduino_D2', event)" class="w-3 h-3.5 bg-slate-900 border border-slate-700 rounded-sm flex flex-col items-center justify-end group focus:outline-none">
+                                            <span class="text-[5px] font-mono text-slate-400">D2</span>
+                                        </button>
+                                    </div>
+
+                                    <!-- Inferior: Analógicos -->
+                                    <div class="flex justify-between items-end bg-[#00484c] px-3 py-1 rounded-md border-t border-[#007b82]">
+                                        <div class="flex gap-1">
+                                            <div class="text-[6px] text-[#00979d] font-mono font-bold">POWER</div>
+                                        </div>
+                                        <div class="flex gap-1.5 items-center">
+                                            <div class="text-[6px] text-[#00979d] font-mono font-bold">ANALOG IN</div>
+                                            <!-- Pin A0 -->
+                                            <button id="pin-a0" onclick="selectPort('arduino_A0', event)" class="w-3.5 h-3.5 bg-slate-900 border border-slate-700 rounded-sm flex flex-col items-center justify-center group focus:outline-none hover:border-teal-400 transition-all duration-150 relative">
+                                                <div class="w-1.5 h-1.5 bg-slate-600 group-hover:bg-teal-400 transition-colors rounded-full"></div>
+                                                <span class="text-[6px] font-mono text-teal-400 font-bold mt-0.5">A0</span>
+                                            </button>
+                                            <!-- Pin A1 -->
+                                            <button id="pin-a1" onclick="selectPort('arduino_A1', event)" class="w-3.5 h-3.5 bg-slate-900 border border-slate-700 rounded-sm flex flex-col items-center justify-center group focus:outline-none hover:border-teal-400 transition-all duration-150">
+                                                <span class="text-[6px] font-mono text-slate-400">A1</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- Estado del Hardware -->
+                        <div class="flex justify-between items-center text-xs bg-slate-950 p-3 rounded-xl border border-slate-800">
+                            <span class="text-slate-400 text-[11px]">Conexión de Hardware:</span>
+                            <span id="hw-status" class="text-red-400 font-semibold flex items-center gap-1.5 text-[11px]">
+                                <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>
+                                DHT Desconectado
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Lógica de Programación en Bloques (3 Columnas) -->
+                <div class="lg:col-span-3 flex flex-col gap-5">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col gap-4 flex-1">
+                        <h2 class="font-bold text-sm text-white flex items-center gap-2">
+                            <span class="p-1 rounded bg-amber-500/10 text-amber-400 text-xs">🧩</span>
+                            Código Lógico (MBI)
+                        </h2>
+                        <p class="text-[11px] text-slate-400">
+                            Asegúrate de que el bloque lúdico de Scratch esté programado en el mismo puerto que cableaste físicamente.
+                        </p>
+
+                        <!-- Workspace de Bloques -->
+                        <div class="bg-slate-950/60 border border-slate-850 rounded-xl p-3 flex-1 flex flex-col gap-2.5 min-h-[250px] overflow-y-auto">
+                            <!-- Bloque Inicio -->
+                            <div class="block-puzzle block-start bg-amber-600 text-white font-semibold text-[10px] px-3 py-2 rounded shadow-md flex items-center gap-1 select-none">
+                                <span>⚙️ al_iniciar_STEMduino()</span>
+                            </div>
+
+                            <!-- Bloque Variable de Lectura -->
+                            <div class="block-puzzle bg-blue-600 text-white text-[10px] px-3 py-2.5 rounded shadow-md flex flex-col gap-1 select-none">
+                                <span class="font-bold text-[8px] text-blue-200 uppercase tracking-wider">Lectura de Datos</span>
+                                <div class="flex items-center gap-1">
+                                    <span>Leer DHT en:</span>
+                                    <select id="code-pin-select" onchange="runSimulation()" class="bg-blue-800 border border-blue-500 text-white rounded px-1 py-0.5 text-[9px] focus:outline-none">
+                                        <option value="A0">Pin A0</option>
+                                        <option value="A1">Pin A1</option>
+                                        <option value="D2">Pin D2</option>
+                                        <option value="D5">Pin D5</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Bloque Condicional -->
+                            <div class="block-puzzle bg-amber-500 text-slate-950 text-[10px] px-3 py-2.5 rounded shadow-md flex flex-col gap-1 select-none font-medium">
+                                <div class="flex items-center gap-1">
+                                    <span>Si</span>
+                                    <span class="bg-amber-600 text-white font-mono px-0.5 py-0.2 rounded text-[8px]">Temperatura</span>
+                                    <span>&gt;</span>
+                                    <span class="bg-slate-900 text-white font-mono px-1 py-0.2 rounded text-[8px]">28°C</span>
+                                </div>
+                                <div class="border-l-2 border-amber-700 pl-2 py-0.5 flex flex-col gap-1">
+                                    <div class="bg-[#00878F] text-white px-1.5 py-0.5 rounded text-[8px] font-semibold flex items-center justify-between">
+                                        <span>Encender Alarma</span>
+                                        <span class="bg-red-500 w-1.5 h-1.5 rounded-full animate-ping"></span>
+                                    </div>
+                                </div>
+                                <div class="text-[9px]">Sino: Apagar Alarma</div>
+                            </div>
+
+                            <!-- Bucle Fin -->
+                            <div class="block-puzzle block-end bg-slate-800 text-slate-400 text-center text-[9px] py-1 rounded border border-slate-750">
+                                Bucle infinito (Loop)
+                            </div>
+                        </div>
+
+                        <!-- Botón Simular -->
+                        <button id="run-btn" onclick="runSimulation()" class="w-full bg-arduino hover:bg-arduino-light text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-arduino/20 transition-all flex items-center justify-center gap-2 text-xs">
+                            <span id="run-icon">▶</span> <span id="run-text">Ejecutar Código</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Dashboard inferior del simulador -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 mt-6">
+                <!-- Monitor Serie -->
+                <div class="md:col-span-6 flex flex-col gap-2">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-arduino inline-block"></span>
+                        Monitor Serie Virtual (Serial Monitor)
+                    </span>
+                    <div id="serial-output" class="bg-slate-900 border border-slate-800 rounded-xl p-3 h-28 font-mono text-[10px] text-green-400 overflow-y-auto flex flex-col gap-0.5">
+                        <span class="text-slate-500">--- Iniciando puerto serie virtual ---</span>
+                        <span class="text-slate-500">Listo. Realice las conexiones de hardware y ejecute.</span>
+                    </div>
+                </div>
+
+                <!-- Gráfico de Indagación de Variables -->
+                <div class="md:col-span-6 flex flex-col gap-2">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        📈 Representación Empírica del Fenómeno
+                    </span>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 h-28 flex flex-col justify-between">
+                        <div class="flex items-end justify-around h-14 border-b border-slate-800 pb-1">
+                            <!-- Temp -->
+                            <div class="flex flex-col items-center w-12 gap-1">
+                                <div id="bar-temp" class="w-full bg-red-500/80 rounded-t-md transition-all duration-300" style="height: 48%;"></div>
+                                <span class="text-[8px] text-slate-500">Temp</span>
+                            </div>
+                            <!-- Hum -->
+                            <div class="flex flex-col items-center w-12 gap-1">
+                                <div id="bar-hum" class="w-full bg-cyan-500/80 rounded-t-md transition-all duration-300" style="height: 45%;"></div>
+                                <span class="text-[8px] text-slate-500">Hum</span>
+                            </div>
+                            <!-- Alarma -->
+                            <div class="flex flex-col items-center w-16 gap-1">
+                                <div id="bar-alarm" class="w-full bg-slate-700/80 rounded-t-md transition-all duration-300" style="height: 10%;"></div>
+                                <span class="text-[8px] text-slate-500">Actuador</span>
+                            </div>
+                        </div>
+                        <div id="learning-feedback" class="text-[10px] text-slate-400 text-center italic">
+                            Utiliza la simulación para contrastar tus hipótesis sobre el comportamiento físico.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- RESULTADOS DEL ARTÍCULO CIENTÍFICO (DASHBOARD - NO IMPRIMIBLE) -->
+    <section id="resultados" class="py-16 px-6 max-w-7xl mx-auto no-print">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+            <span class="text-xs font-bold text-indigo-400 tracking-widest uppercase">Estudio Cuasiexperimental ($N=129$)</span>
+            <h2 class="text-2xl md:text-3xl font-extrabold text-white mt-1">Análisis Empírico y Texto Completo</h2>
+            <p class="text-sm text-slate-400 mt-2">Explora los datos estadísticos y el texto original del PDF a través del panel integrado.</p>
+        </div>
+
+        <!-- Selector de Pestañas para Resultados -->
+        <div class="flex justify-center border-b border-slate-800 mb-8 overflow-x-auto">
+            <button onclick="switchTab('tab-global', this)" class="px-5 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white focus:outline-none transition-all tab-btn shrink-0">
+                📊 Impacto Global (Factores)
+            </button>
+            <button onclick="switchTab('tab-gender', this)" class="px-5 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white focus:outline-none transition-all tab-btn shrink-0">
+                ♀️ Perspectiva de Género
+            </button>
+            <button onclick="switchTab('tab-studies', this)" class="px-5 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white focus:outline-none transition-all tab-btn shrink-0">
+                🎓 Estudios Previos
+            </button>
+            <button onclick="switchTab('tab-pdf-reader', this)" class="px-5 py-2.5 text-xs font-bold border-b-2 border-arduino text-white focus:outline-none transition-all tab-btn shrink-0 text-cyan-400">
+                📑 Texto del Artículo (PDF iSTEMduino)
+            </button>
+        </div>
+
+        <!-- Contenido de las Pestañas -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 md:p-8">
+            
+            <!-- PESTAÑA: GLOBAL -->
+            <div id="tab-global" class="tab-content hidden flex flex-col gap-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div class="flex flex-col gap-4">
+                        <h3 class="text-lg font-bold text-white">Análisis Global del Aprendizaje</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            La media aritmética global de autopercepción y competencia STEM del alumnado mostró un incremento altamente significativo, pasando de un <strong>3.33 ± 0.52 (Pretest)</strong> a un satisfactorio <strong>3.83 ± 0.53 (Postest)</strong> con una magnitud de efecto masiva (Prueba de Wilcoxon: $V = 1357.0$, $p < 0.001$, $r = 0.77$).
+                        </p>
+                        <div class="border-t border-slate-800 pt-3">
+                            <span class="text-[10px] uppercase font-bold text-arduino block">Conclusión de los autores:</span>
+                            <p class="text-xs text-slate-400 italic">"La propuesta iSTEMduino permite equilibrar la experimentación y modelización de forma viable en las aulas de formación de profesorado."</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Gráficos de barras interactivos basados en CSS -->
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 flex flex-col gap-4">
+                        <span class="text-xs font-mono text-slate-400 font-bold block mb-1">Evolución de Medias (Escala Likert 1-5):</span>
+                        
+                        <!-- Factor 1 -->
+                        <div class="flex flex-col gap-1">
+                            <div class="flex justify-between text-[11px]">
+                                <span class="text-slate-300 font-medium">Factor 1: Identidad STEM e Interés</span>
+                                <span class="text-indigo-400 font-bold font-mono">3.60 → 3.89 (r=0.49)</span>
+                            </div>
+                            <div class="w-full bg-slate-950 rounded-full h-2">
+                                <div class="bg-indigo-500 h-full rounded-full transition-all duration-500" style="width: 78%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Factor 2 -->
+                        <div class="flex flex-col gap-1">
+                            <div class="flex justify-between text-[11px]">
+                                <span class="text-slate-300 font-medium">Factor 2: Habilidades Tecnológicas y Código</span>
+                                <span class="text-emerald-400 font-bold font-mono">2.48 → 3.56 (r=0.82)</span>
+                            </div>
+                            <div class="w-full bg-slate-950 rounded-full h-2">
+                                <div class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 71%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Factor 3 -->
+                        <div class="flex flex-col gap-1">
+                            <div class="flex justify-between text-[11px]">
+                                <span class="text-slate-300 font-medium">Factor 3: Equilibrio IBSE-MBI (Óptimo = 3)</span>
+                                <span class="text-cyan-400 font-bold font-mono">2.81 → 2.90 (Estable)</span>
+                            </div>
+                            <div class="w-full bg-slate-950 rounded-full h-2">
+                                <div class="bg-cyan-500 h-full rounded-full transition-all duration-500" style="width: 58%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA: GÉNERO -->
+            <div id="tab-gender" class="tab-content hidden flex flex-col gap-6">
+                <h3 class="text-lg font-bold text-white">Análisis Diferencial por Género e Inclusividad</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    El proyecto puso especial cuidado en asegurar la inclusión y equidad de género. Se utilizaron roles de liderazgo alternantes dentro de los equipos. 
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                        <span class="text-xs font-bold text-indigo-400 uppercase tracking-widest block mb-2">Habilidades en Mujeres</span>
+                        <p class="text-[11px] text-slate-300">
+                            Las mujeres partían de una menor autopercepción técnica (Pretest: $2.26$). Tras la intervención, experimentaron un crecimiento masivo (Postest: $3.44$, $r=0.84$), cerrando la brecha inicial con los hombres.
+                        </p>
+                    </div>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                        <span class="text-xs font-bold text-pink-400 uppercase tracking-widest block mb-2">Concienciación de Igualdad</span>
+                        <p class="text-[11px] text-slate-300">
+                            Únicamente las mujeres cambiaron significativamente su opinión sobre los estereotipos del sector (Postest: $3.24$, con $3$ como la igualdad perfecta), reconociendo de forma tangible sus habilidades científicas.
+                        </p>
+                    </div>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                        <span class="text-xs font-bold text-amber-500 uppercase tracking-widest block mb-2">Reto para los hombres</span>
+                        <p class="text-[11px] text-slate-300">
+                            Los hombres mantuvieron opiniones más tradicionales sobre el género en computación. Se sugiere como mejora el uso de referencias históricas femeninas y pedagogía feminista de la computación.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA: ESTUDIOS -->
+            <div id="tab-studies" class="tab-content hidden flex flex-col gap-6">
+                <h3 class="text-lg font-bold text-white">Influencia de los Estudios de Procedencia</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Una de las conclusiones más potentes del artículo de la Universidad de Granada es que los antecedentes académicos del alumnado no actuaron como limitación ni ventaja en el logro de los objetivos.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="bg-emerald-500/15 text-emerald-400 p-1.5 rounded text-xs font-bold">🧪</span>
+                            <span class="text-xs font-bold text-white">Bachillerato de Ciencias Experimentales</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300">
+                            Presentaron mejoras significativas idénticas en habilidades de programación y motivación ($r=0.84$). Al final del proyecto, valoraron especialmente el poder de la modelización matemática y lógica (MBI) para explicar sucesos.
+                        </p>
+                    </div>
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="bg-indigo-500/15 text-indigo-400 p-1.5 rounded text-xs font-bold">🎨</span>
+                            <span class="text-xs font-bold text-white">Estudios de Ciencias Sociales y Humanidades</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300">
+                            Alumnos provenientes de artes, humanidades y formación profesional no tuvieron ningún problema de adaptación técnica. Su crecimiento competencial fue idéntico, demostrando la accesibilidad de Scratch y Tinkercad.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA: LECTOR DE PDF INTERACTIVO DE ALTA FIDELIDAD -->
+            <div id="tab-pdf-reader" class="tab-content flex flex-col gap-4">
+                
+                <!-- Barra de Herramientas del Visor de PDF -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-wrap justify-between items-center gap-3">
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <span class="text-xs font-bold text-slate-400 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded bg-cyan-500 inline-block"></span>
+                            Visor de Archivos PDF: <span class="text-cyan-400 font-mono">iSTEMduino.pdf</span>
+                        </span>
+                        <div class="h-4 w-[1px] bg-slate-800"></div>
+                        <!-- Selector de Secciones -->
+                        <select id="pdf-section-select" onchange="jumpToPdfSection(this.value)" class="bg-slate-950 border border-slate-800 text-slate-300 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-arduino">
+                            <option value="p1">Pág 1: Portada, Resumen y Datos Generales</option>
+                            <option value="p2">Pág 2: Introducción Teórica, STEM e IBSE/MBI</option>
+                            <option value="p3">Pág 3: Integración de Áreas, Scratch y Arduino</option>
+                            <option value="p4">Pág 4: Materiales, Métodos y Validación Estadística</option>
+                            <option value="p6">Pág 6: Diseño de Intervención (Niveles Básico y Avanzado)</option>
+                            <option value="p8">Pág 8: Resultados Globales por Factores</option>
+                            <option value="p14">Pág 14: Conclusiones y Propuesta de Mejora</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Controles de lectura y exportación física -->
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5">
+                            <button onclick="adjustPdfZoom(-1)" class="bg-slate-900 hover:bg-slate-800 text-slate-300 px-2 py-1 rounded text-xs transition-colors font-bold font-mono">A-</button>
+                            <span id="pdf-zoom-val" class="text-[10px] font-mono text-slate-400 px-2">100%</span>
+                            <button onclick="adjustPdfZoom(1)" class="bg-slate-900 hover:bg-slate-800 text-slate-300 px-2 py-1 rounded text-xs transition-colors font-bold font-mono">A+</button>
+                        </div>
+                        <button onclick="window.print()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-md transition-colors flex items-center gap-1.5">
+                            🖨️ Abrir/Imprimir PDF completo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contenedor del documento -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                    <!-- Índice Rápido del PDF (Columna lateral) -->
+                    <div class="lg:col-span-3 bg-slate-900/40 border border-slate-850 rounded-xl p-4 flex flex-col gap-2 h-[550px] overflow-y-auto text-xs">
+                        <span class="font-bold text-slate-400 uppercase tracking-wider block mb-2 text-[10px]">Índice de Contenido</span>
+                        <button onclick="jumpToPdfSection('p1')" class="text-left py-2 px-3 rounded hover:bg-slate-800/80 transition-colors border-l-2 border-slate-800 text-slate-300 pdf-toc-btn active-toc font-semibold">Pág 1. Resumen y Ficha</button>
+                        <button onclick="jumpToPdfSection('p2')" class="text-left py-2 px-3 rounded hover:bg-slate-800/80 transition-colors border-l-2 border-slate-800 text-slate-400 pdf-toc-btn">Pág 2. Introducción Teórica</button>
+                        <button onclick="jumpToPdfSection('p3')" class="text-left py-2 px-3 rounded hover:bg-slate-800/80 transition-colors border-l-2 border-slate-800 text-slate-400 pdf-toc-btn">Pág 3. Scratch y Placa Arduino</button>
+                        <button onclick="jumpToPdfSection('p4')" class="text-left py-2 px-3 rounded hover:bg-slate-800/80 transition-colors border-l-2 border-slate-800 text-slate-400 pdf-toc-btn">Pág 4. Métodos y Validación</button>
+                        <button onclick="jumpToPdfSection('p6')" class="text-left py-2 px-3 rounded hover:bg-slate-800/80 transition-colors border-l-2 border-slate-800 text-slate-400 pdf-toc-btn">Pág 6. Ejes de la Intervención</button>
+                        <button onclick="jumpToPdfSection('p8')" class="text-left py-2 px-3 rounded hover:bg-slate-800/80 transition-colors border-l-2 border-slate-800 text-slate-400 pdf-toc-btn">Pág 8. Resultados y Factores</button>
+                        <button onclick="jumpToPdfSection('p14')" class="text-left py-2 px-3 rounded hover:bg-slate-800/80 transition-colors border-l-2 border-slate-800 text-slate-400 pdf-toc-btn">Pág 14. Discusión y Conclusiones</button>
+                    </div>
+
+                    <!-- Contenedor del Texto (Simula una página física de artículo A4) -->
+                    <div class="lg:col-span-9 bg-slate-950 border border-slate-800 rounded-xl p-2 h-[550px] overflow-y-auto leading-relaxed shadow-inner" id="pdf-text-container">
+                        
+                        <!-- PÁGINA 1 -->
+                        <div id="pdf-sec-p1" class="pdf-page-view academic-page p-8 sm:p-12 rounded-lg shadow-2xl flex flex-col gap-6 text-sm">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-3 text-xs text-slate-500 font-sans">
+                                <span>ENSEÑANZA DE LAS CIENCIAS 43-1 (2025), 139-158</span>
+                                <span>ISSN (digital): 2174-6486</span>
+                            </div>
+                            
+                            <div class="text-center my-4">
+                                <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider font-sans">Innovaciones didácticas</span>
+                                <h1 class="text-2xl font-bold mt-4 text-slate-900 leading-tight">
+                                    STEM, programación e indagación en futuros maestros/as. Evaluación del proyecto iSTEMduino
+                                </h1>
+                                <p class="text-md text-slate-600 mt-2 font-sans italic">STEM, Programming and Inquiry in Pre-Service Teachers. Evaluation of the iSTEMduino Project</p>
+                            </div>
+
+                            <div class="text-xs text-slate-700 font-sans border-y border-slate-100 py-3 my-2">
+                                <p class="font-bold">Julio Ballesta-Claver, Raúl Roura Redondo, Carlos Jerez del Valle, M.ª Fernanda Ayllón Blanco</p>
+                                <p class="text-slate-500 mt-1">Departamento de Didáctica de las Ciencias. Centro de Magisterio La Inmaculada (CMLI). Universidad de Granada. Granada (España)</p>
+                                <p class="text-cyan-700 mt-1">juliosci@cmli.es, raulroura@cmli.es, carlosjerez@cmli.es, mayllonblanco@cmli.es</p>
+                            </div>
+
+                            <div class="bg-slate-50 p-6 rounded-lg border border-slate-200 font-sans">
+                                <h3 class="text-xs font-bold text-slate-900 uppercase tracking-widest mb-2">Resumen</h3>
+                                <p class="text-xs text-slate-700 leading-relaxed">
+                                    El enfoque STEM presenta dificultades de aplicación en las aulas de educación primaria por su carácter interdisciplinar y por la escasa preparación del profesorado, especialmente en las áreas de ingeniería y tecnología. Por ello, se propone el proyecto universitario iSTEMduino. A partir de un diseño cuasiexperimental pretest-postest, se preparó un instrumento ($α_{Cronbach}=0,68$; KMO: 0,71) para comprobar su efectividad en futuros maestros/as. Ello dio como resultado un aumento del interés e identidad STEM, en especial en las habilidades de programación y el uso de sensores (Arduino), gracias a una metodología de indagación basada en el diseño. Se fomentó la implicación de las mujeres, no ofreciendo ningún impedimento los estudios previos. Se optó más por un equilibro tanto de la experimentación como de la modelización, lo que generó una propuesta efectiva y viable.
+                                </p>
+                                <p class="text-xs text-slate-600 mt-3"><strong>Palabras Clave:</strong> STEM; Aprendizaje por indagación; Modelización; Arduino; Entornos de programación.</p>
+                            </div>
+                        </div>
+
+                        <!-- PÁGINA 2 -->
+                        <div id="pdf-sec-p2" class="pdf-page-view hidden academic-page p-8 sm:p-12 rounded-lg shadow-2xl flex flex-col gap-6 text-sm">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-3 text-xs text-slate-500 font-sans">
+                                <span>Julio Ballesta-Claver et al.</span>
+                                <span>iSTEMduino</span>
+                            </div>
+
+                            <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-2">Introducción</h2>
+                            <p class="text-slate-800 text-justify">
+                                En la actualidad, el profesorado de educación primaria tiene dificultades para enseñar aspectos tecnológicos, de programación y de ingeniería debido a su falta de formación durante sus estudios universitarios (Ahmed et al., 2023; Tsai et al., 2022). Por otro lado, las matemáticas y las ciencias experimentales siguen siendo unas áreas arduas y desmotivadoras para una gran mayoría de futuros maestros/as, debido a las experiencias negativas obtenidas en las etapas anteriores, actitud que se acentúa cada año (Castro-Rodríguez y Montoro, 2021).
+                            </p>
+                            <p class="text-slate-800 text-justify">
+                                De ahí la razón de ofrecer alternativas que subsanen estos dos inconvenientes, siendo el enfoque
+                                STEM (Science, Technology, Engineering and Mathematics) una muy buena opción (García-Carmona,
+                                2020). STEM es un estilo de enseñanza que procura ofrecer aprendizajes en contextos reales, motivan-
+                                tes y aplicables.
+                            </p>
+                            <h3 class="font-bold text-slate-900 text-xs uppercase tracking-wider mt-4">Dos enfoques metodológicos de indagación:</h3>
+                            <div class="pl-4 border-l-2 border-indigo-400 flex flex-col gap-4 text-xs text-slate-700">
+                                <p><strong>1. La Enseñanza de las Ciencias Basada en la Indagación (ECBI / IBSE):</strong> Se caracteriza por potenciar más la conceptualización de los contenidos y las destrezas experimentales. Emplea actividades manipulativas denominadas <em>hands-on activities</em> de forma experimental (Juškevičienė et al., 2021).</p>
+                                <p><strong>2. La Indagación Basada en Modelos (IBM / MBI):</strong> Se basa en interpretar, construir o modelizar representaciones simples de la realidad capaces de describir y predecir fenómenos científicos a partir de ciclos de crear, probar y revisar modelos, configurando las llamadas <em>minds-on activities</em> (Cooper et al., 2022).</p>
+                            </div>
+                        </div>
+
+                        <!-- PÁGINA 3 -->
+                        <div id="pdf-sec-p3" class="pdf-page-view hidden academic-page p-8 sm:p-12 rounded-lg shadow-2xl flex flex-col gap-6 text-sm">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-3 text-xs text-slate-500 font-sans">
+                                <span>Revista Enseñanza de las Ciencias</span>
+                                <span>iSTEMduino</span>
+                            </div>
+
+                            <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-2">Integración de Áreas, Tecnología y Robótica</h2>
+                            <p class="text-slate-800 text-justify">
+                                Lo más importante de la educación STEM es la interdisciplinariedad. La ingeniería sigue siendo la gran ausente y, además, la más provechosa, debido a que puede conectar perfectamente con todas ellas y facilitar la creación de modelos prácticos por medio del ensayo-error, empleando para ello la tecnología de la programación y la robótica a través de:
+                            </p>
+                            <ul class="list-disc list-inside text-slate-700 text-xs flex flex-col gap-2 pl-4">
+                                <li><strong>Scratch:</strong> Lenguaje de programación visual por bloques interactivo, asequible y de libre acceso.</li>
+                                <li><strong>Arduino:</strong> Placa microcontroladora de bajo coste y hardware de código abierto, programable de forma visual en la plataforma Tinkercad, recopilando datos mediante sensores reales o simulados.</li>
+                            </ul>
+                            <p class="text-slate-800 text-justify">
+                                El proyecto iSTEMduino adoptará esta premisa para formar a los futuros docentes mediante la creación de un pH-metro casero, estaciones meteorológicas y simulaciones de cálculo probabilístico, donde la ciencia cobra vida a través del diseño de ingeniería.
+                            </p>
+                        </div>
+
+                        <!-- PÁGINA 4 -->
+                        <div id="pdf-sec-p4" class="pdf-page-view hidden academic-page p-8 sm:p-12 rounded-lg shadow-2xl flex flex-col gap-6 text-sm">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-3 text-xs text-slate-500 font-sans">
+                                <span>Metodología y Fiabilidad</span>
+                                <span>iSTEMduino</span>
+                            </div>
+
+                            <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-2">Materiales, Métodos y Validación</h2>
+                            <p class="text-slate-800 text-justify">
+                                Se llevó a cabo un estudio cuasiexperimental de medidas repetidas pretest-postest sin grupo de control con **129 futuros maestros/as** del Grado de Educación Primaria de la Universidad de Granada (45,7% hombres y 54,3% mujeres).
+                            </p>
+                            <h3 class="font-bold text-slate-900 text-xs uppercase tracking-wider mt-4">Validación del Instrumento de Evaluación:</h3>
+                            <p class="text-slate-800 text-justify">
+                                El cuestionario de 10 ítems (escala Likert 1-5) fue validado mediante juicio de expertos ($W_{Kendall} = 0,755$; $P < 0,001$). El análisis factorial exploratorio arrojó un valor **KMO de 0,71** (pretest) y **0,86** (postest). 
+                            </p>
+                            <p class="text-slate-800 text-justify">
+                                La fiabilidad mediante el Alfa de Cronbach arrojó un valor pretest de **0,68**, el cual mejoró de forma excelente a un **0,80** en el postest tras finalizar la intervención iSTEMduino.
+                            </p>
+                        </div>
+
+                        <!-- PÁGINA 6 -->
+                        <div id="pdf-sec-p6" class="pdf-page-view hidden academic-page p-8 sm:p-12 rounded-lg shadow-2xl flex flex-col gap-6 text-sm">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-3 text-xs text-slate-500 font-sans">
+                                <span>Intervención iSTEMduino</span>
+                                <span>iSTEMduino</span>
+                            </div>
+
+                            <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-2">Estructura del Proyecto y Secuenciación</h2>
+                            <div class="flex flex-col gap-4 text-xs text-slate-700">
+                                <div class="bg-indigo-50/50 p-4 rounded border border-indigo-100">
+                                    <h4 class="font-bold text-indigo-900 mb-1">Actuación 1. Nivel Básico (Scratch) - 1 semana</h4>
+                                    <p>Conceptos clave de programación probabilística interactiva y modelado lógico mediante Scratch (modelando la regla de Laplace y juego de Plinko baloncestista).</p>
+                                </div>
+                                <div class="bg-teal-50/50 p-4 rounded border border-teal-100">
+                                    <h4 class="font-bold text-teal-900 mb-1">Actuación 2. Nivel Avanzado (Arduino) - 3 semanas</h4>
+                                    <p>Diseño y cableado virtual y físico de sensores climáticos (estación meteorológica de humedad/temperatura DHT11, sensores de lluvia y humedad de suelo) y calibración de pH-metros low cost con disoluciones patrón y código de programación Wiring.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PÁGINA 8 -->
+                        <div id="pdf-sec-p8" class="pdf-page-view hidden academic-page p-8 sm:p-12 rounded-lg shadow-2xl flex flex-col gap-6 text-sm">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-3 text-xs text-slate-500 font-sans">
+                                <span>Resultados Empíricos</span>
+                                <span>iSTEMduino</span>
+                            </div>
+
+                            <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-2">Resultados y Factores del Estudio</h2>
+                            <p class="text-slate-800 text-justify">
+                                Mediante la prueba estadística de Wilcoxon para medidas repetidas, se reportaron cambios altamente significativos en los alumnos:
+                            </p>
+                            <ul class="list-disc list-inside text-slate-700 text-xs flex flex-col gap-2 pl-4">
+                                <li><strong>Factor 1 (Identidad y Motivación STEM):</strong> Cambio significativo y duradero (de $3.60 \pm 0.68$ a $3.89 \pm 0.70$, $r=0.49$) asegurando la predisposición al uso didáctico.</li>
+                                <li><strong>Factor 2 (Habilidades Tecnológicas):</strong> Un salto competencial drástico (de $2.48 \pm 0.78$ a $3.56 \pm 0.79$, con un tamaño de efecto masivo de $r=0.82$).</li>
+                                <li><strong>Factor 3 (Orientaciones y Género):</strong> Las mujeres experimentaron un gran avance competencial y de motivación ($r=0.84$), cerrando la brecha de autopercepción y stereotypes técnicos de partida.</li>
+                            </ul>
+                        </div>
+
+                        <!-- PÁGINA 14 -->
+                        <div id="pdf-sec-p14" class="pdf-page-view hidden academic-page p-8 sm:p-12 rounded-lg shadow-2xl flex flex-col gap-6 text-sm">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-3 text-xs text-slate-500 font-sans">
+                                <span>Conclusiones Finales</span>
+                                <span>iSTEMduino</span>
+                            </div>
+
+                            <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-2">Discusión y Conclusiones</h2>
+                            <p class="text-slate-800 text-justify">
+                                El proyecto iSTEMduino ha demostrado con éxito la viabilidad de integrar las disciplinas científicas, tecnológicas y matemáticas a través del diseño práctico de ingeniería en la formación inicial de maestros. 
+                            </p>
+                            <p class="text-slate-800 text-justify">
+                                Se concluye que los estudios de procedencia (Artes, Sociales o Humanidades frente a Ciencias) no representaron ningún obstáculo, abriendo una puerta inclusiva al fomento competencial. El uso de metodologías de indagación combinada (IBSE-MBI) promueve un aprendizaje profundo y la erradicación del miedo a la computación en el profesorado.
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- VERSIÓN EXCLUSIVA DE IMPRESIÓN (PDF COMPLETO LISTO PARA DESCARGAR) -->
+    <div class="print-only hidden p-12 text-slate-900 bg-white">
+        <!-- Página de Portada e Información Básica -->
+        <div class="academic-print-page">
+            <div class="flex justify-between items-center border-b border-black pb-3 text-xs text-slate-500">
+                <span>ENSEÑANZA DE LAS CIENCIAS 43-1 (2025), 139-158</span>
+                <span>ISSN (digital): 2174-6486</span>
+            </div>
+            <div class="text-center my-10">
+                <span class="text-sm font-bold uppercase tracking-wider">[ iSTEMduino.pdf ]</span>
+                <h1 class="text-3xl font-bold mt-4 leading-tight">STEM, programación e indagación en futuros maestros/as. Evaluación del proyecto iSTEMduino</h1>
+                <p class="text-md text-slate-600 italic mt-2">STEM, Programming and Inquiry in Pre-Service Teachers. Evaluation of the iSTEMduino Project</p>
+            </div>
+            <div class="text-xs text-slate-700 border-y border-slate-200 py-4 my-6">
+                <p class="font-bold text-sm">Julio Ballesta-Claver, Raúl Roura Redondo, Carlos Jerez del Valle, M.ª Fernanda Ayllón Blanco</p>
+                <p class="mt-1">Departamento de Didáctica de las Ciencias. Centro de Magisterio La Inmaculada (CMLI). Universidad de Granada. Granada (España)</p>
+                <p class="text-cyan-800 mt-1">Contacto: juliosci@cmli.es, raulroura@cmli.es, carlosjerez@cmli.es, mayllonblanco@cmli.es</p>
+            </div>
+            <div class="bg-slate-50 p-6 rounded border border-slate-200 mt-6">
+                <h3 class="text-xs font-bold text-slate-900 uppercase tracking-widest mb-2">Resumen</h3>
+                <p class="text-xs text-slate-700 leading-relaxed text-justify">
+                    El enfoque STEM presenta dificultades de aplicación en las aulas de educación primaria por su carácter interdisciplinar y por la escasa preparación del profesorado, especialmente en las áreas de ingeniería y tecnología. Por ello, se propone el proyecto universitario iSTEMduino. A partir de un diseño cuasiexperimental pretest-postest, se preparó un instrumento ($\alpha_{Cronbach}=0,68$; KMO: 0,71) para comprobar su efectividad en futuros maestros/as. Ello dio como resultado un aumento del interés e identidad STEM, en especial en las habilidades de programación y el uso de sensores (Arduino), gracias a una metodología de indagación basada en el diseño. Se fomentó la implicación de las mujeres, no ofreciendo ningún impedimento los estudios previos. Se optó más por un equilibro tanto de la experimentación como de la modelización, lo que generó una propuesta efectiva y viable.
+                </p>
+                <p class="text-xs text-slate-600 mt-4"><strong>Palabras Clave:</strong> STEM; Aprendizaje por indagación; Modelización; Arduino; Entornos de programación.</p>
+            </div>
+        </div>
+
+        <!-- Introducción y Marco Teórico -->
+        <div class="academic-print-page">
+            <h2 class="text-xl font-bold border-b border-black pb-2 mb-4">INTRODUCCIÓN</h2>
+            <p class="text-sm text-justify mb-4">
+                En la actualidad, el profesorado de educación primaria tiene dificultades para enseñar aspectos tecnológicos, de programación y de ingeniería debido a su falta de formación durante sus estudios universitarios. Por otro lado, las matemáticas y las ciencias experimentales siguen siendo unas áreas arduas y desmotivadoras para una gran mayoría de futuros maestros/as, debido a las experiencias negativas obtenidas en las etapas anteriores, actitud que se acentúa cada año. De ahí la razón de ofrecer alternativas que subsanen estos dos inconvenientes, siendo el enfoque STEM una muy buena opción.
+            </p>
+            <h3 class="text-md font-bold text-slate-800 mb-2">Metodologías de Indagación Combinadas (IBSE & MBI)</h3>
+            <p class="text-sm text-justify mb-4">
+                El proyecto iSTEMduino fundamenta su aportación empírica en la combinación secuenciada de dos ejes de la indagación contemporánea:
+            </p>
+            <p class="text-sm text-justify mb-2 pl-4">
+                <strong>1. La Enseñanza de las Ciencias Basada en la Indagación (IBSE):</strong> Centrada en actividades manipulativas (hands-on) donde los alumnos observan, plantean hipótesis básicas y experimentan de forma directa con hardware real.
+            </p>
+            <p class="text-sm text-justify pl-4">
+                <strong>2. La Indagación Basada en Modelos (MBI):</strong> Centrada en procesos intelectuales (minds-on) donde el alumno modela matemáticamente los fenómenos captados por los sensores, logrando una conceptualización sólida a través de la programación y calibración lógica.
+            </p>
+        </div>
+
+        <!-- Materiales, Métodos e Instrumento de Evaluación -->
+        <div class="academic-print-page">
+            <h2 class="text-xl font-bold border-b border-black pb-2 mb-4">MATERIALES Y MÉTODOS</h2>
+            <p class="text-sm text-justify mb-4">
+                Se realizó un diseño cuasiexperimental longitudinal de medidas repetidas pretest-postest sin grupo de control sobre un total de <strong>129 futuros maestros</strong> (45,7% hombres y 54,3% mujeres).
+            </p>
+            
+            <h3 class="text-md font-bold mb-2">Estructura del Instrumento de Evaluación (Cuestionario)</h3>
+            <p class="text-xs mb-3 text-slate-600">A continuación se detallan los factores lógicos del cuestionario tras el análisis de fiabilidad:</p>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Factor obtenido</th>
+                        <th>Ítems agrupados</th>
+                        <th>Varianza explicada</th>
+                        <th>Criterio Fiabilidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Factor 1: Programación, robótica e identidad STEM</td>
+                        <td>2, 3, 4, 5, 7</td>
+                        <td>28,5%</td>
+                        <td>Alfa de Cronbach Pretest: 0,68</td>
+                    </tr>
+                    <tr>
+                        <td>Factor 2: Habilidades tecnológicas y programación</td>
+                        <td>1, 6, 8</td>
+                        <td>13,2%</td>
+                        <td>Alfa de Cronbach Postest: 0,80</td>
+                    </tr>
+                    <tr>
+                        <td>Factor 3: Orientaciones (Igualdad y Metodología)</td>
+                        <td>9, 10</td>
+                        <td>11,8%</td>
+                        <td>KMO de Adecuación: 0,71 (Pre) / 0,86 (Post)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Resultados e Investigación Empírica -->
+        <div class="academic-print-page">
+            <h2 class="text-xl font-bold border-b border-black pb-2 mb-4">RESULTADOS Y DISCUSIÓN</h2>
+            <p class="text-sm text-justify mb-4">
+                La prueba de contraste de Wilcoxon para medidas repetidas entre el pretest y postest arrojó un cambio estructural drástico y una mejora generalizada del alumnado tras la propuesta didáctica de iSTEMduino:
+            </p>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Factor de Estudio</th>
+                        <th>Pretest (Media ± DT)</th>
+                        <th>Postest (Media ± DT)</th>
+                        <th>Contraste Estadístico</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Factor 1 (Identidad STEM)</td>
+                        <td>3,60 ± 0,68</td>
+                        <td>3,89 ± 0,70</td>
+                        <td>V = 1104,0 | p &lt; 0,001 | r = 0,49 (Efecto Moderado)</td>
+                    </tr>
+                    <tr>
+                        <td>Factor 2 (Habilidades Código)</td>
+                        <td>2,48 ± 0,78</td>
+                        <td>3,56 ± 0,79</td>
+                        <td>V = 92,5 | p &lt; 0,001 | r = 0,82 (Efecto Masivo)</td>
+                    </tr>
+                    <tr>
+                        <td>Factor 3.1 (Género e Igualdad)*</td>
+                        <td>3,63 ± 0,70</td>
+                        <td>3,43 ± 0,66</td>
+                        <td>V = 1250,0 | p = 0,007 | r = 0,23 (Efecto Leve)</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="text-[10px] text-slate-500 italic mt-2">*En el Factor 3 el valor "3" corresponde al óptimo teórico (Equilibrio perfecto en igualdad de género y combinatoria de metodologías).</p>
+
+            <h3 class="text-sm font-bold mt-4 mb-2">Perspectiva por Antecedentes de Estudios</h3>
+            <p class="text-sm text-justify">
+                Los datos contrastados demuestran que cursar estudios previos en Humanidades o Ciencias Sociales no representó ninguna limitación técnica. El crecimiento competencial en el uso de Scratch, Tinkercad y calibración de sensores de Arduino fue idéntico en ambos grupos experimentales.
+            </p>
+        </div>
+
+        <!-- Conclusiones y Referencia Bibliográfica Completa -->
+        <div class="academic-print-page">
+            <h2 class="text-xl font-bold border-b border-black pb-2 mb-4">CONCLUSIONES</h2>
+            <p class="text-sm text-justify mb-4">
+                El proyecto iSTEMduino demuestra con éxito la viabilidad de integrar disciplinas científicas, tecnológicas y matemáticas a través del diseño práctico de ingeniería en la formación inicial de maestros de educación primaria. El uso de metodologías combinadas (IBSE-MBI) no solo promueve un aprendizaje científico profundo, sino que erradica la ansiedad histórica hacia las matemáticas y la programación, capacitando de forma equitativa e inclusiva a los futuros docentes del sistema público.
+            </p>
+
+            <h3 class="text-sm font-bold border-t border-slate-300 pt-4 mt-6 mb-2">REFERENCIA BIBLIOGRÁFICA (Formato APA)</h3>
+            <p class="text-xs text-justify font-mono bg-slate-100 p-4 border border-slate-300 rounded leading-relaxed text-slate-800">
+                Ballesta-Claver, J., Roura Redondo, R., Jerez del Valle, C. y Ayllón Blanco, M. A. (2025). STEM, programación e indagación en futuros maestros/as. Evaluación del proyecto iSTEMduino. <em>Enseñanza de las Ciencias</em>, 43(1), 139-158. https://doi.org/10.5565/rev/ensciencias.6026
+            </p>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIONES TEMPORALES INTEGRADAS (Sustituyendo el uso de alert) -->
+    <div id="notification-toast" class="fixed bottom-6 right-6 bg-slate-950 border border-arduino rounded-xl p-4 shadow-2xl max-w-sm z-50 hidden flex gap-3 transform translate-y-2 transition-all">
+        <div class="text-arduino text-xl">ℹ️</div>
+        <div>
+            <h4 class="font-bold text-white text-xs">Aviso del iSTEMduino Portal</h4>
+            <p id="notification-toast-text" class="text-[10px] text-slate-300 mt-0.5">Mensaje del sistema.</p>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN DE ÉXITO INTEGRADA PARA EL SIMULADOR (No invasiva) -->
+    <div id="success-toast" class="fixed bottom-6 right-6 bg-slate-950 border-2 border-emerald-500 rounded-2xl p-4 shadow-2xl max-w-sm z-50 hidden flex gap-3 transform translate-y-2 transition-all duration-300">
+        <div class="text-emerald-400 text-2xl">🏆</div>
+        <div>
+            <h4 class="font-bold text-white text-xs">¡Indagación Completada con Éxito!</h4>
+            <p class="text-[10px] text-slate-300 mt-1">Has conectado y programado correctamente el sensor DHT para modelar los cambios ambientales. ¡Evidencia científica documentada!</p>
+        </div>
+    </div>
+
+    <!-- CONCLUSIONES -->
+    <section class="bg-slate-950 py-16 px-6 border-t border-slate-800 no-print">
+        <div class="max-w-4xl mx-auto flex flex-col gap-8">
+            <div class="text-center">
+                <span class="text-xs font-bold text-arduino tracking-widest uppercase">Implicaciones Prácticas</span>
+                <h2 class="text-2xl font-extrabold text-white mt-1">Conclusiones del Estudio</h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-slate-300 leading-relaxed">
+                <div class="bg-slate-900 p-5 rounded-xl border border-slate-850 flex flex-col gap-2">
+                    <span class="font-bold text-white block">✅ Formación viable y equitativa</span>
+                    <p>La combinación del Scratch para el modelado lógico de datos junto con el montaje real de Arduino demuestra ser una vía excelente y asequible para derribar ansiedades históricas asociadas a las ciencias experimentales en futuros docentes.</p>
+                </div>
+                <div class="bg-slate-900 p-5 rounded-xl border border-slate-850 flex flex-col gap-2">
+                    <span class="font-bold text-white block">🌱 Transferencia curricular real</span>
+                    <p>Conseguir que los maestros dominen estas habilidades asegura una futura incorporación natural de la ingeniería en primaria, capacitando a los niños para resolver retos ambientales con espíritu crítico.</p>
+                </div>
+            </div>
+
+            <!-- CARD DE REFERENCIA APA INTERACTIVA -->
+            <div id="referencia" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex-1">
+                    <span class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest block mb-1">¿Cómo citar este artículo científico?</span>
+                    <p id="apa-citation" class="text-[11px] text-slate-300 font-mono leading-relaxed bg-slate-950 p-3 rounded-lg border border-slate-850">
+                        Ballesta-Claver, J., Roura Redondo, R., Jerez del Valle, C. y Ayllón Blanco, M. A. (2025). STEM, programación e indagación en futuros maestros/as. Evaluación del proyecto iSTEMduino. <em>Enseñanza de las Ciencias</em>, 43(1), 139-158. https://doi.org/10.5565/rev/ensciencias.6026
+                    </p>
+                </div>
+                <button onclick="copyCitation()" class="bg-arduino hover:bg-arduino-light text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all shadow-md shrink-0 flex items-center gap-1.5 focus:outline-none">
+                    <span>📋</span> Copiar Cita APA
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-950 py-8 px-6 border-t border-slate-800 text-center text-xs text-slate-500 no-print">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <p>© 2026 iSTEMduino Educational Resources Hub. Todos los derechos reservados.</p>
+            <p>Creado para la indagación docente en el ámbito universitario.</p>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        let selectedSource = null;
+        let wires = [];
+        let simulationInterval = null;
+        let isSimulating = false;
+        let currentChallenge = 1;
+
+        // Datos ambientales actuales (Variables Independientes)
+        let temperature = 24;
+        let humidity = 45;
+
+        // Configuración de zoom para el Lector de PDF
+        let currentPdfZoom = 100;
+
+        // Coordenadas de los puertos interactivos para dibujar los cables con precisión
+        const portsCoordinates = {
+            'dht_data': { x: 0, y: 0, elementId: 'port-dht-data' },
+            'arduino_A0': { x: 0, y: 0, elementId: 'pin-a0' },
+            'arduino_A1': { x: 0, y: 0, elementId: 'pin-a1' },
+            'arduino_D2': { x: 0, y: 0, elementId: 'pin-d2' },
+            'arduino_D5': { x: 0, y: 0, elementId: 'pin-d5' }
+        };
+
+        // Al iniciar la página
+        window.onload = function() {
+            recalculateCoordinates();
+            window.addEventListener('resize', () => {
+                recalculateCoordinates();
+                redrawWires();
+            });
+            updateEnvironment();
+        };
+
+        // Recalcular el centro absoluto de los elementos en el laboratorio para el cableado
+        function recalculateCoordinates() {
+            const overlay = document.getElementById('wires-overlay');
+            if (!overlay) return;
+            const overlayRect = overlay.getBoundingClientRect();
+            
+            for (let portId in portsCoordinates) {
+                const element = document.getElementById(portsCoordinates[portId].elementId);
+                if (element) {
+                    const rect = element.getBoundingClientRect();
+                    portsCoordinates[portId].x = (rect.left + rect.width / 2) - overlayRect.left;
+                    portsCoordinates[portId].y = (rect.top + rect.height / 2) - overlayRect.top;
+                }
+            }
+        }
+
+        // Selección de un puerto para cablear
+        function selectPort(portId, event) {
+            event.stopPropagation();
+            
+            if (portId === 'dht_data') {
+                selectedSource = portId;
+                highlightPort('port-dht-data', true);
+                logToSerial("Físico: Puerto de datos del sensor DHT seleccionado. Ahora haz clic en un pin de la placa Arduino (A0, A1, D2 o D5).");
+            } else if (selectedSource === 'dht_data') {
+                connectPorts('dht_data', portId);
+                highlightPort('port-dht-data', false);
+                selectedSource = null;
+            } else {
+                logToSerial("Físico: Debes empezar seleccionando la salida de Datos (S) en el sensor DHT.");
+            }
+        }
+
+        function highlightPort(id, highlight) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (highlight) {
+                el.classList.add('scale-125', 'ring-4', 'ring-orange-500/50');
+            } else {
+                el.classList.remove('scale-125', 'ring-4', 'ring-orange-500/50');
+            }
+        }
+
+        // Conectar puertos y crear el cable
+        function connectPorts(from, to) {
+            wires = wires.filter(w => w.from !== from);
+
+            wires.push({
+                from: from,
+                to: to,
+                color: '#E47128'
+            });
+
+            recalculateCoordinates();
+            redrawWires();
+            updateConnectionStatus();
+            
+            const pinName = to.replace('arduino_', '');
+            logToSerial(`Físico: Cable de señal tendido desde DHT11 al pin [${pinName}] de Arduino.`);
+            
+            if (isSimulating) {
+                runSimulation();
+            }
+        }
+
+        // Dibujar curvas Bézier para simular cables reales
+        function redrawWires() {
+            const overlay = document.getElementById('wires-overlay');
+            if (!overlay) return;
+            overlay.innerHTML = '';
+
+            wires.forEach(wire => {
+                const start = portsCoordinates[wire.from];
+                const end = portsCoordinates[wire.to];
+
+                if (start && end) {
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    
+                    const controlX1 = start.x;
+                    const controlY1 = start.y + 40;
+                    const controlX2 = end.x;
+                    const controlY2 = end.y - 40;
+
+                    const d = `M ${start.x} ${start.y} C ${controlX1} ${controlY1}, ${controlX2} ${controlY2}, ${end.x} ${end.y}`;
+                    
+                    path.setAttribute('d', d);
+                    path.setAttribute('stroke', wire.color);
+                    path.setAttribute('stroke-width', '4');
+                    path.setAttribute('fill', 'none');
+                    path.setAttribute('stroke-linecap', 'round');
+                    path.classList.add('pulse-glow');
+
+                    const startDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    startDot.setAttribute('cx', start.x);
+                    startDot.setAttribute('cy', start.y);
+                    startDot.setAttribute('r', '5');
+                    startDot.setAttribute('fill', wire.color);
+
+                    const endDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    endDot.setAttribute('cx', end.x);
+                    endDot.setAttribute('cy', end.y);
+                    endDot.setAttribute('r', '5');
+                    endDot.setAttribute('fill', wire.color);
+
+                    overlay.appendChild(path);
+                    overlay.appendChild(startDot);
+                    overlay.appendChild(endDot);
+                }
+            });
+        }
+
+        // Eliminar cables
+        function clearWires() {
+            wires = [];
+            redrawWires();
+            updateConnectionStatus();
+            logToSerial("Físico: Todos los cables del prototipo han sido removidos.");
+            if (isSimulating) {
+                stopSimulation();
+            }
+        }
+
+        // Actualizar etiqueta del estado físico de conexión
+        function updateConnectionStatus() {
+            const hwStatus = document.getElementById('hw-status');
+            if (!hwStatus) return;
+            const dhtWire = wires.find(w => w.from === 'dht_data');
+
+            if (dhtWire) {
+                const targetPin = dhtWire.to.replace('arduino_', '');
+                hwStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span> Conectado al pin ${targetPin}`;
+                hwStatus.className = "text-emerald-400 font-semibold flex items-center gap-1.5 text-[11px]";
+            } else {
+                hwStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> DHT Desconectado`;
+                hwStatus.className = "text-red-400 font-semibold flex items-center gap-1.5 text-[11px]";
+            }
+        }
+
+        // Actualizar variables ambientales sliders
+        function updateEnvironment() {
+            temperature = parseInt(document.getElementById('temp-slider').value);
+            humidity = parseInt(document.getElementById('hum-slider').value);
+
+            document.getElementById('temp-val').innerText = `${temperature}°C`;
+            document.getElementById('hum-val').innerText = `${humidity}%`;
+
+            document.getElementById('bar-temp').style.height = `${temperature * 2}%`;
+            document.getElementById('bar-hum').style.height = `${humidity}%`;
+
+            if (isSimulating) {
+                evaluateLogicAndLogs();
+            }
+        }
+
+        // Escribir en consola virtual de monitor serie
+        function logToSerial(text, isError = false) {
+            const consoleEl = document.getElementById('serial-output');
+            if (!consoleEl) return;
+            const logSpan = document.createElement('span');
+            logSpan.className = isError ? "text-red-400 font-semibold" : "text-green-400";
+            
+            const time = new Date().toLocaleTimeString();
+            logSpan.innerText = `[${time}] ${text}`;
+            
+            consoleEl.appendChild(logSpan);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        // Cambiar el reto actual de indagación
+        function changeChallenge(challengeId) {
+            currentChallenge = parseInt(challengeId);
+            const titleEl = document.getElementById('current-challenge-title');
+            const descEl = document.getElementById('challenge-desc');
+            const targetEl = document.getElementById('challenge-target');
+
+            if (currentChallenge === 1) {
+                titleEl.innerText = "1. El Invernadero Inteligente";
+                descEl.innerHTML = "<strong>Pregunta:</strong> ¿Cómo podemos diseñar un prototipo que nos alerte visualmente cuando la temperatura del invernadero supere los 28°C utilizando un sensor de temperatura y humedad?";
+                targetEl.innerText = "✓ Conecta el pin S (Data) al Pin A0, programa el bloque en A0 y eleva la temperatura a más de 28°C.";
+            } else if (currentChallenge === 2) {
+                titleEl.innerText = "2. Alarma de helada nocturna";
+                descEl.innerHTML = "<strong>Pregunta:</strong> ¿De qué manera podemos alertar si la temperatura desciende por debajo de los 10°C para activar el sistema térmico del semillero?";
+                targetEl.innerText = "✓ Conecta el pin S (Data) al Pin A0, programa el bloque en A0 y baja la temperatura por debajo de 10°C.";
+            } else if (currentChallenge === 3) {
+                titleEl.innerText = "3. Control óptimo de humedad";
+                descEl.innerHTML = "<strong>Pregunta:</strong> ¿Cómo asegurar que los niveles de humedad relativa no desciendan del 30% en climas secos?";
+                targetEl.innerText = "✓ Conecta el pin S (Data) al Pin A0, programa el bloque en A0 y baja la humedad por debajo del 30%.";
+            }
+            
+            logToSerial(`Desafío cambiado al Reto #${currentChallenge}.`);
+            stopSimulation();
+        }
+
+        // Ejecutar simulación lógica iSTEMduino
+        function runSimulation() {
+            const runBtn = document.getElementById('run-btn');
+            const runText = document.getElementById('run-text');
+            const runIcon = document.getElementById('run-icon');
+
+            if (isSimulating) {
+                stopSimulation();
+                return;
+            }
+
+            isSimulating = true;
+            runBtn.classList.remove('bg-arduino', 'hover:bg-arduino-light');
+            runBtn.classList.add('bg-red-600', 'hover:bg-red-500');
+            runText.innerText = "Detener Simulación";
+            runIcon.innerText = "■";
+
+            logToSerial("Código: Compilando e inicializando setup()...");
+            logToSerial("Código: Bucle loop() iniciado.");
+
+            if (simulationInterval) clearInterval(simulationInterval);
+            simulationInterval = setInterval(() => {
+                evaluateLogicAndLogs();
+            }, 1800);
+            
+            evaluateLogicAndLogs();
+        }
+
+        function stopSimulation() {
+            isSimulating = false;
+            const runBtn = document.getElementById('run-btn');
+            const runText = document.getElementById('run-text');
+            const runIcon = document.getElementById('run-icon');
+
+            if (simulationInterval) clearInterval(simulationInterval);
+
+            runBtn.classList.remove('bg-red-600', 'hover:bg-red-500');
+            runBtn.classList.add('bg-arduino', 'hover:bg-arduino-light');
+            runText.innerText = "Ejecutar Código";
+            runIcon.innerText = "▶";
+
+            document.getElementById('bar-alarm').style.height = '10%';
+            document.getElementById('bar-alarm').classList.remove('bg-emerald-500', 'bg-red-600');
+            document.getElementById('bar-alarm').classList.add('bg-slate-700/80');
+
+            logToSerial("Código: Simulación de hardware detenida.");
+        }
+
+        // EVALUACIÓN DE LÓGICA DE PROGRAMACIÓN VS CABLEADO FÍSICO
+        function evaluateLogicAndLogs() {
+            const dhtWire = wires.find(w => w.from === 'dht_data');
+            const codePin = document.getElementById('code-pin-select').value;
+            const feedbackEl = document.getElementById('learning-feedback');
+            const alarmBar = document.getElementById('bar-alarm');
+
+            if (!dhtWire) {
+                logToSerial("ERROR DE COMPILACIÓN: No hay sensor DHT conectado físicamente a la placa Arduino.", true);
+                feedbackEl.innerText = "⚠️ Error: Conecta el pin S (Data) del DHT a la placa.";
+                alarmBar.style.height = '0%';
+                return;
+            }
+
+            const physicalPinConnected = dhtWire.to.replace('arduino_', '');
+
+            if (physicalPinConnected !== codePin) {
+                logToSerial(`ERROR LÓGICO DE PIN: Tu código lee del PIN ${codePin} pero físicamente cableaste en el PIN ${physicalPinConnected}.`, true);
+                feedbackEl.innerHTML = `<span class="text-red-400 font-bold">⚠️ Conflicto de puertos. Asegura que el cable físico y el bloque Scratch tengan asignado el mismo pin.</span>`;
+                alarmBar.style.height = '0%';
+                return;
+            }
+
+            logToSerial(`[OK] Leyendo DHT en Pin ${codePin} -> Temperatura: ${temperature}°C | Humedad: ${humidity}%`);
+
+            let isAlarmOn = false;
+            
+            if (currentChallenge === 1) {
+                if (temperature > 28) {
+                    isAlarmOn = true;
+                    feedbackEl.innerText = "🔥 ¡Evidencia obtenida! Alarma por Ola de Calor activa (>28°C).";
+                    triggerSuccessToast();
+                } else {
+                    feedbackEl.innerText = "✓ Sistema funcionando. Aumenta la temperatura sobre los 28°C para testear la alarma.";
+                }
+            } else if (currentChallenge === 2) {
+                if (temperature < 10) {
+                    isAlarmOn = true;
+                    feedbackEl.innerText = "❄️ ¡Excelente! Alarma de helada activa (<10°C).";
+                    triggerSuccessToast();
+                } else {
+                    feedbackEl.innerText = "✓ Sistema funcionando. Baja la temperatura por debajo de los 10°C.";
+                }
+            } else if (currentChallenge === 3) {
+                if (humidity < 30) {
+                    isAlarmOn = true;
+                    feedbackEl.innerText = "💧 ¡Perfecto! Detectada humedad críticamente baja (<30%).";
+                    triggerSuccessToast();
+                } else {
+                    feedbackEl.innerText = "✓ Sistema funcionando. Reduce la humedad ambiente bajo el 30%.";
+                }
+            }
+
+            if (isAlarmOn) {
+                alarmBar.style.height = '100%';
+                alarmBar.classList.remove('bg-slate-700/80', 'bg-emerald-500');
+                alarmBar.classList.add('bg-red-600', 'animate-pulse');
+            } else {
+                alarmBar.style.height = '30%';
+                alarmBar.classList.remove('bg-slate-700/80', 'bg-red-600', 'animate-pulse');
+                alarmBar.classList.add('bg-emerald-500');
+            }
+        }
+
+        function triggerSuccessToast() {
+            const toast = document.getElementById('success-toast');
+            if (!toast) return;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 6000);
+        }
+
+        // Control de Pestañas de Resultados Científicos
+        function switchTab(tabId, btnElement) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('border-arduino', 'text-white');
+                el.classList.add('border-transparent', 'text-slate-400');
+            });
+
+            btnElement.classList.add('border-arduino', 'text-white');
+            btnElement.classList.remove('border-transparent', 'text-slate-400');
+
+            if (tabId === 'tab-pdf-reader') {
+                setTimeout(() => {
+                    recalculateCoordinates();
+                }, 100);
+            }
+        }
+
+        function jumpToPdfSection(sectionId) {
+            document.querySelectorAll('.pdf-page-view').forEach(el => el.classList.add('hidden'));
+            
+            const targetEl = document.getElementById(`pdf-sec-${sectionId}`);
+            if (targetEl) {
+                targetEl.classList.remove('hidden');
+            }
+
+            const selectEl = document.getElementById('pdf-section-select');
+            if (selectEl) {
+                selectEl.value = sectionId;
+            }
+
+            document.querySelectorAll('.pdf-toc-btn').forEach(btn => {
+                btn.classList.remove('active-toc', 'border-arduino', 'text-arduino', 'font-bold');
+                btn.classList.add('text-slate-400', 'border-slate-800');
+            });
+
+            event.target.classList.add('active-toc', 'border-arduino', 'text-arduino', 'font-bold');
+            event.target.classList.remove('text-slate-400', 'border-slate-800');
+
+            document.getElementById('pdf-text-container').scrollTop = 0;
+        }
+
+        function adjustPdfZoom(direction) {
+            currentPdfZoom += direction * 10;
+            if (currentPdfZoom < 70) currentPdfZoom = 70;
+            if (currentPdfZoom > 150) currentPdfZoom = 150;
+
+            document.getElementById('pdf-zoom-val').innerText = `${currentPdfZoom}%`;
+            
+            const container = document.getElementById('pdf-text-container');
+            if (container) {
+                container.style.fontSize = `${(currentPdfZoom / 100) * 0.875}rem`;
+            }
+        }
+
+        function showNotification(text) {
+            const toast = document.getElementById('notification-toast');
+            const textEl = document.getElementById('notification-toast-text');
+            if (!toast || !textEl) return;
+
+            textEl.innerText = text;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 5000);
+        }
+
+        function copyCitation() {
+            const range = document.createRange();
+            range.selectNode(document.getElementById('apa-citation'));
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            try {
+                document.execCommand('copy');
+                showNotification('¡La referencia bibliográfica de iSTEMduino.pdf se ha copiado al portapapeles!');
+            } catch (err) {
+                console.error('No se pudo copiar de forma automática');
+            }
+            window.getSelection().removeAllRanges();
+        }
+    </script>
+</body>
+</html>
